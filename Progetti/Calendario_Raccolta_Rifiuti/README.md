@@ -1,6 +1,6 @@
 # Calendario raccolta rifiuti – Zero Branco
 
-**Versione 2.0 – 27 dicembre 2026**
+**Versione 3.0 – 27 dicembre 2026**
 
 Strumento per creare eventi di raccolta rifiuti da importare in Google Calendar, a partire dalle frequenze ordinarie e dalle eccezioni comunicate dal gestore. Il calendario 2027 è stato ricavato dall'EcoCalendario 2027 di Contarina S.p.A. per il Comune di Zero Branco.
 
@@ -47,42 +47,54 @@ Avviare la modalità guidata:
 python genera_raccolta.py
 ```
 
-### Nuovo flusso semplificato (versione 2.0)
+### Flusso essenziale (versione 3.0)
 
-**Passo 1 — Periodo.** Indicare solamente la prima e l'ultima data, nel formato **GG/MM/AAAA** (es. 01/01/2027 e 31/01/2028). Lo script le converte e le salva nel JSON in formato ISO AAAA-MM-GG. Non serve indicare separatamente l'anno.
+**1. Anno:** inserire solo l'anno da generare. Lo script calcola dal 1° gennaio al 31 dicembre, compresi gli anni bisestili, e informa che gennaio dell'anno seguente è escluso per evitare doppioni. Calcola anche sabati, domeniche, festività nazionali e totale dei giorni rossi senza contarli due volte.
 
-**Passo 2 — Frequenze.** Il programma propone automaticamente i cinque tipi di raccolta, uno dopo l'altro. Non serve indicare il numero di regole né selezionare ogni volta il tipo.
+**2. Tipi di raccolta:** il programma propone in sequenza secco non riciclabile, carta, umido, vetro plastica lattine e vegetale. Per ciascun tipo basta indicare il giorno (numero o nome; più giorni separati da virgola) e la frequenza. Invio accetta i giorni suggeriti. Per umido e vetro è proposta la frequenza settimanale.
 
-| Tipo | Giorni suggeriti | Frequenza suggerita |
+| Tipologia | Giorni suggeriti | Frequenza risultante dal 2027 |
 |---|---|---|
-| Secco non riciclabile | Mercoledì | Ogni 2 settimane |
-| Carta | Mercoledì | Ogni 2 settimane |
-| Umido | Martedì e venerdì | Ogni settimana |
-| Vetro plastica lattine | Venerdì | Ogni settimana |
-| Vegetale | Martedì | Ogni 2 settimane gennaio-marzo, settimanale aprile-dicembre |
+| Secco non riciclabile | Mercoledì | Quindicinale |
+| Carta | Mercoledì | Quindicinale |
+| Umido | Martedì e venerdì | Settimanale |
+| Vetro plastica lattine | Venerdì | Settimanale |
+| Vegetale | Martedì | Quindicinale gennaio-marzo, settimanale aprile-dicembre |
 
-Premere Invio per accettare giorni e frequenze suggeriti, oppure modificarli. Per le raccolte settimanali viene proposta anche la prima data ordinaria; per quelle quindicinali va indicata la prima data ordinaria corretta, perché è indispensabile per stabilire quale delle due settimane è quella di raccolta. Per l'umido il programma propone entrambi i giorni. Per il vegetale vengono richieste le date iniziali dei periodi stagionali; in alternativa è possibile scegliere una frequenza uniforme. Frequenze stagionali diverse da questo modello possono essere definite nel JSON.
+Non serve più scrivere la prima data. La frequenza quindicinale propone le due possibili date di partenza: scegliere quella riportata sul calendario ufficiale. Le date iniziali mostrate sono quelle ordinarie, anche se festive.
 
-**Attenzione:** la data iniziale deve essere quella ordinaria, anche se coincide con una festività. Per esempio, per il vetro/plastica/lattine del 2027 indicare venerdì 01/01/2027, non sabato 02/01/2027, che è la data speciale di recupero.
-
-**Passo 3 — Giorni speciali.** Il programma individua le domeniche e le festività nazionali (comprese Pasqua/Pasquetta e San Francesco d'Assisi dal 2026), e permette di aggiungere festività locali o altri giorni rossi. Mostra le raccolte che cadono in tali date.
-
-Inserire la data del recupero e identificare il tipo o i tipi interessati con i numeri del menu, separati da virgola se necessario. Lo script cerca una raccolta dello stesso tipo su un giorno rosso entro sette giorni prima o dopo la data speciale, propone la data ordinaria da sostituire e chiede conferma. Se ci sono più candidati, fa scegliere quello corretto. Se non ne trova, permette di indicare manualmente la data ordinaria. Il ritmo delle settimane successive non cambia.
-
-Esempio (calendario 2027):
+Esempio per carta (2027):
 
 ```text
-Data speciale (GG/MM/AAAA), Invio per terminare: 29/05/2027
-Tipo/i raccolta (es. 3,4): 2
+--- CARTA ---
+Giorno/i [mercoledì]:
+  1. Settimanale (da 06/01)
+  2. Ogni 2 settimane (da 06/01)
+  3. Ogni 2 settimane (da 13/01)
+Frequenza: 3
+```
+
+Per il vegetale sono disponibili anche due opzioni stagionali: quindicinale da gennaio a marzo (prima o seconda partenza), settimanale da aprile a dicembre. Per più giorni scelti, la medesima fase si applica a tutti i giorni. Configurazioni stagionali differenti o frequenze diverse possono essere definite direttamente nel JSON.
+
+**3. Recuperi festivi:** lo script mostra tutte le raccolte ordinarie coincidenti con una domenica o festività nazionale. Inserire data speciale e tipo/i in un'unica riga (GG/MM oppure GG/MM/AAAA, poi i numeri del menu).
+
+```text
+1. Secco non riciclabile
+2. Carta
+3. Umido
+4. Vetro plastica lattine
+5. Vegetale
+
+Data speciale e tipo/i (es. 02/01 3,4; Invio per terminare): 29/05 2
 Carta: sostituire 02/06/2027 (Festa della Repubblica) con 29/05/2027? [S/n]:
 OK: Carta, 02/06/2027 → 29/05/2027
 ```
 
-Per l'Umido e Vetro plastica lattine entrambi spostati al 02/01/2027, basta scrivere 02/01/2027 e scegliere i tipi 3,4; seguono due conferme.
+Per recuperare più tipi nella stessa data esempio `02/01 3,4`, seguito dalle conferme. Il programma cerca la festività più vicina per lo stesso tipo entro sette giorni prima o dopo; in caso di più candidati chiede di scegliere, se nessuno permette di indicare manualmente la data ordinaria (utile anche per recuperi locali non riconosciuti).
 
-Premere Invio senza indicare una data speciale per terminare. Se rimangono raccolte ordinarie in giorni rossi, il programma le elenca e richiede conferma esplicita per mantenerle. In caso contrario torna all'inserimento dei recuperi mancanti. Non inventa automaticamente nuove date: fare sempre riferimento al calendario ufficiale.
+Premere Invio per concludere. Se rimangono raccolte su giorni rossi, lo script chiede conferma esplicita per mantenerle o consente di completare i recuperi. Non inventa nuovi giorni di raccolta e non altera la frequenza delle settimane successive. Il sabato è conteggiato separatamente ma non considerato rosso, salvo festività. Nella modalità JSON è possibile specificare giorni rossi locali con `giorni_rossi_extra` (lista di date ISO). Riferimento per il 4 ottobre: [legge 8 ottobre 2025, n. 151](https://www.gazzettaufficiale.it/eli/id/2025/10/10/25G00153/SG).
 
-Al termine, nella cartella di esecuzione si trovano il CSV, l'ICS e la configurazione JSON per l'anno di inizio. Le festività possono cambiare negli anni; fare riferimento alle fonti ufficiali e al documento del gestore. Riferimento per il 4 ottobre: [legge 8 ottobre 2025, n. 151](https://www.gazzettaufficiale.it/eli/id/2025/10/10/25G00153/SG).
+Al termine si trovano CSV, ICS e JSON nell'attuale cartella. Per i prossimi anni consultare sempre il nuovo documento del gestore.
 
 ## 3. Modalità con file di configurazione
 
@@ -122,22 +134,20 @@ Per l'anno successivo, copiare il JSON e modificare date, regole ed eccezioni in
 }
 ```
 
-Salvare come `raccolta_2028_config.json` e usare `--config` con il nuovo nome. Il programma crea entrambi i formati di calendario; la notifica è presente nell'ICS, mentre per il CSV valgono le impostazioni del calendario Google.
+Salvare come `raccolta_2028_config.json` e usare `--config` con il nuovo nome. I vecchi JSON che includono gennaio successivo vengono filtrati automaticamente al 31 dicembre del primo anno. Il programma crea entrambi i formati di calendario; la notifica è presente nell'ICS, mentre per il CSV valgono le impostazioni del calendario Google.
 
 ## 4. Calendario 2027 verificato
 
-Periodo incluso: **1 gennaio 2027 – 31 gennaio 2028**.
+Periodo incluso: **1 gennaio 2027 – 31 dicembre 2027**. Gennaio 2028 non viene più esportato.
 
-| Tipo | Frequenza ordinaria | Eventi 2027 | Eventi gennaio 2028 |
-|---|---|---:|---:|
-| Umido | Martedì e venerdì, tutte le settimane | 105 | 8 |
-| Vetro plastica lattine | Venerdì, tutte le settimane | 53 | 4 |
-| Vegetale | Martedì, ogni 2 settimane gennaio-marzo e gennaio 2028; settimanale aprile-dicembre 2027 | 45 | 2 |
-| Carta | Mercoledì, ogni 2 settimane | 26 | 2 |
-| Secco non riciclabile | Mercoledì, ogni 2 settimane (alternato alla carta) | 26 | 2 |
-| **Totale** | | **255** | **18** |
-
-Totale: **273 eventi**.
+| Tipo | Frequenza ordinaria | Eventi 2027 |
+|---|---|---:|
+| Umido | Martedì e venerdì, tutte le settimane | 105 |
+| Vetro plastica lattine | Venerdì, tutte le settimane | 53 |
+| Vegetale | Martedì, ogni 2 settimane gennaio-marzo; settimanale aprile-dicembre | 45 |
+| Carta | Mercoledì, ogni 2 settimane | 26 |
+| Secco non riciclabile | Mercoledì, ogni 2 settimane | 26 |
+| **Totale** | | **255** |
 
 ### Spostamenti festivi
 
@@ -156,7 +166,7 @@ Totale: **273 eventi**.
 - Promemoria ICS: giorno precedente alle ore 18:00.
 - Descrizione con data ordinaria per gli eventi spostati.
 
-I risultati sono stati confrontati con tutti i simboli del PDF di origine. Il PDF originale del gestore non è ripubblicato in questa cartella; per gli anni futuri consultare il documento ufficiale aggiornato.
+Tutte le 255 righe del CSV 2027 coincidono con quelle del calendario precedente già verificato sul PDF di origine. Il PDF originale del gestore non è ripubblicato in questa cartella; per gli anni futuri consultare il documento ufficiale aggiornato.
 
 ## 5. Risoluzione problemi
 
@@ -164,7 +174,7 @@ I risultati sono stati confrontati con tutti i simboli del PDF di origine. Il PD
 - **Date errate:** nel CSV le date sono nel formato statunitense MM/GG/AAAA, richiesto dalla guida di Google Calendar. Evitare di risalvare il CSV con Excel alterandone il delimitatore o il formato delle date.
 - **Errore di spostamento:** controllare che il tipo abbia esattamente lo stesso nome della regola e che la data ordinaria appartenga alla frequenza definita.
 - **Raccolte duplicate:** verificare che le regole non si sovrappongano e non importare entrambi i formati dello stesso anno.
-- **Anno successivo già presente:** il calendario di esempio include gennaio 2028; prima di importare il nuovo calendario evitare di duplicare quelle date.
+- **Anno successivo già presente:** le vecchie versioni 1.0 e 2.0 includevano gennaio 2028. Se già importato, rimuovere quei 18 eventi prima di importare il calendario 2028. La versione 3.0 esporta esclusivamente l’anno selezionato.
 
 Il generatore non scarica PDF e non accede al tuo account Google: i dati vengono elaborati localmente e l'importazione è manuale. Verificare sempre il nuovo calendario ufficiale prima dell'importazione.
 
@@ -177,4 +187,4 @@ Da PowerShell, nella cartella del progetto:
 python -m unittest -v
 ```
 
-I test verificano il calendario originale di 273 eventi, le festività, gli spostamenti automatici, il flusso guidato 2027 e la conferma obbligatoria per eventuali giorni rossi non risolti.
+I test verificano i 255 eventi del 2027, il calendario bisestile, il filtro dei vecchi JSON, la fase delle frequenze quindicinali, le festività, gli spostamenti automatici, il flusso guidato e la conferma obbligatoria per eventuali giorni rossi non risolti.

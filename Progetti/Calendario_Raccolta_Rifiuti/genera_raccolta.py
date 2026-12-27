@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Genera CSV Google Calendar e ICS, senza librerie esterne.
-Versione 2.0 – modalità guidata semplificata.
+Versione 3.0 – calendario per un solo anno e menu essenziale.
 Esegui: python genera_raccolta.py
 Oppure: python genera_raccolta.py --config raccolta_2027_config.json
 """
@@ -108,38 +108,76 @@ def prossimo_giorno(inizio, wd):
     return inizio + timedelta(days=(wd - inizio.weekday()) % 7)
 
 
+def riepilogo_anno(anno):
+    inizio, fine = date(anno, 1, 1), date(anno, 12, 31)
+    giorni = [inizio + timedelta(days=i) for i in range((fine - inizio).days + 1)]
+    feste = festivita(anno)
+    return {
+        "inizio": inizio, "fine": fine, "giorni": len(giorni),
+        "sabati": sum(d.weekday() == 5 for d in giorni),
+        "domeniche": sum(d.weekday() == 6 for d in giorni),
+        "festivita": len(feste),
+        "rossi": sum(d.weekday() == 6 or d in feste for d in giorni),
+    }
+
+
 def giorni_scelti(default):
     suggeriti = ", ".join(GIORNI[d] for d in default)
-    print("Giorni: " + " | ".join(f"{i+1} {g}" for i, g in enumerate(GIORNI)))
     while True:
-        s = input(f"Giorno/i di raccolta (es. 2,5) [{suggeriti}]: ").strip()
+        s = input(f"Giorno/i [{suggeriti}]: ").strip().lower()
         if not s:
             return default
         try:
-            valori = tuple(int(v.strip()) - 1 for v in s.split(","))
+            valori = tuple(int(v.strip()) - 1 if v.strip().isdigit()
+                           else GIORNI.index(v.strip()) for v in s.split(","))
             if valori and len(set(valori)) == len(valori) and all(0 <= v < 7 for v in valori):
                 return tuple(sorted(valori))
         except ValueError:
             pass
-        print("Inserisci uno o più numeri da 1 a 7, separati da virgola.")
+        print("Inserisci uno o più giorni (nomi o numeri da 1 a 7), separati da virgola.")
 
 
-def aggiungi_regole(regole, tipo, wds, frequenza, inizio, fine):
-    if inizio > fine:
-        return
-    for wd in wds:
-        prima_possibile = prossimo_giorno(inizio, wd)
-        if prima_possibile > fine:
-            continue
-        while True:
-            # La prima data indica la fase reale della cadenza. Nessuna data festiva
-            # deve essere sostituita qui: gli spostamenti vengono elaborati dopo.
-            prima = leggi_data(f"Prima raccolta ORDINARIA di {GIORNI[wd]}", prima_possibile if frequenza == 1 else None)
-            if inizio <= prima <= fine and prima.weekday() == wd:
-                break
-            print(f"Indica una data di {GIORNI[wd]} tra {fmt(inizio)} e {fmt(fine)}.")
-        regole.append(dict(tipo=tipo, prima_data=prima.isoformat(),
-                           intervallo_settimane=frequenza, fino_al=fine.isoformat()))
+def prima_date(inizio, wds, fase=0):
+    return [prossimo_giorno(inizio, wd) + timedelta(weeks=fase) for wd in wds]
+
+
+def testo_date(inizio, wds, fase):
+    return ", ".join(d.strftime("%d/%m") for d in prima_date(inizio, wds, fase))
+
+
+def regole_tipo(tipo, wds, anno, scelta):
+    inizio, fine = date(anno, 1, 1), date(anno, 12, 31)
+    regole = []
+    def aggiungi(a, b, frequenza, fase):
+        for d in prima_date(a, wds, fase):
+            if d <= b:
+                regole.append(dict(tipo=tipo, prima_data=d.isoformat(),
+                                   intervallo_settimane=frequenza, fino_al=b.isoformat()))
+    if scelta == 1:
+        aggiungi(inizio, fine, 1, 0)
+    elif scelta in (2, 3):
+        aggiungi(inizio, fine, 2, scelta-2)
+    elif scelta in (4, 5) and tipo == "Vegetale":
+        aggiungi(inizio, date(anno, 3, 31), 2, scelta-4)
+        aggiungi(date(anno, 4, 1), fine, 1, 0)
+    else:
+        raise ValueError("Frequenza non valida")
+    return regole
+
+
+def scelta_frequenza(tipo, wds, anno):
+    inizio = date(anno, 1, 1)
+    prima, seconda = testo_date(inizio, wds, 0), testo_date(inizio, wds, 1)
+    print(f"  1. Settimanale (da {prima})")
+    print(f"  2. Ogni 2 settimane (da {prima})")
+    print(f"  3. Ogni 2 settimane (da {seconda})")
+    if tipo == "Vegetale":
+        print(f"  4. Stagionale: ogni 2 settimane da {prima} fino a marzo, poi settimanale")
+        print(f"  5. Stagionale: ogni 2 settimane da {seconda} fino a marzo, poi settimanale")
+    # Per le frequenze quindicinali non si può dedurre la fase dal solo anno:
+    # la scelta della prima o seconda partenza avviene nello stesso menu.
+    default = 1 if tipo in ("Umido", "Vetro plastica lattine") else None
+    return intero("Frequenza", 1, 5 if tipo == "Vegetale" else 3, default)
 
 
 def conflitti(config):
@@ -164,25 +202,22 @@ def spostamento_guidato(config):
     for i, tipo in enumerate(TIPI, 1):
         print(f"  {i}. {tipo}")
     while True:
-        valore = input("Data speciale (GG/MM/AAAA), Invio per terminare: ").strip()
+        valore = input("Data speciale e tipo/i (es. 02/01 3,4; Invio per terminare): ").strip()
         if not valore:
             break
         try:
-            nuova = data_italiana(valore)
+            data_input, scelta = valore.split(maxsplit=1)
+            if data_input.count("/") == 1:
+                data_input += "/" + str(giorno(config["inizio"]).year)
+            nuova = data_italiana(data_input)
             if not giorno(config["inizio"]) <= nuova <= giorno(config["fine"]):
                 raise ValueError()
+            numeri = [int(s.strip()) for s in scelta.split(",")]
+            if not numeri or not all(1 <= i <= len(TIPI) for i in numeri) or len(set(numeri)) != len(numeri):
+                raise ValueError()
         except ValueError:
-            print("Data non valida oppure fuori dal periodo del calendario.")
+            print("Inserisci una data dell'anno e uno o più tipi validi (es. 02/01 3,4).")
             continue
-        while True:
-            scelta = input("Tipo/i raccolta (es. 3,4): ").strip()
-            try:
-                numeri = [int(s.strip()) for s in scelta.split(",")]
-                if numeri and all(1 <= i <= len(TIPI) for i in numeri) and len(set(numeri)) == len(numeri):
-                    break
-            except ValueError:
-                pass
-            print("Seleziona uno o più tipi validi.")
         for n in numeri:
             tipo = TIPI[n-1]
             candidati = sorted(
@@ -228,44 +263,38 @@ def spostamento_guidato(config):
 
 
 def configura():
-    print("\n=== Generatore calendario raccolta rifiuti 2.0 ===")
-    inizio = leggi_data("Primo giorno del calendario")
-    fine = leggi_data("Ultimo giorno del calendario")
-    if fine < inizio:
-        raise ValueError("La fine precede l'inizio.")
+    print("\n=== Generatore calendario raccolta rifiuti 3.0 ===")
+    anno = intero("Anno del calendario", 2026, 9998)
+    info = riepilogo_anno(anno)
+    inizio, fine = info["inizio"], info["fine"]
+    print(f"\nIl calendario sarà calcolato SOLO per l'anno {anno} ({fmt(inizio)} - {fmt(fine)}).")
+    print("Gennaio dell'anno successivo è escluso per evitare doppioni.")
+    print(f"{info['giorni']} giorni | {info['sabati']} sabati | {info['domeniche']} domeniche | "
+          f"{info['festivita']} festività nazionali | {info['rossi']} giorni rossi (senza duplicati).")
+    print("\nGiorni: " + " | ".join(f"{i+1} {g}" for i,g in enumerate(GIORNI)))
+    print("Per più giorni, separali con virgola (es. 2,5). Invio accetta i giorni proposti.")
     regole = []
-    # Valori 2027: adattabili, non sono previsioni ufficiali per gli anni futuri.
     defaults = ((2,), (2,), (1,4), (4,), (1,))
-    frequenze = (2,2,1,1,2)
-    for tipo, giorni_default, frequenza in zip(TIPI, defaults, frequenze):
+    for tipo, giorni_default in zip(TIPI, defaults):
         print(f"\n--- {tipo.upper()} ---")
         wds = giorni_scelti(giorni_default)
-        if tipo == "Vegetale" and si_no("Usare la frequenza stagionale (gen-mar e gennaio successivo ogni 2 settimane, apr-dic settimanale)?"):
-            # Regole stagionali per ogni anno interessato, data di fase per ogni periodo.
-            for y in range(inizio.year, fine.year+1):
-                for a,b,n in [(date(y,1,1),date(y,3,31),2), (date(y,4,1),date(y,12,31),1)]:
-                    a,b = max(a,inizio), min(b,fine)
-                    if a <= b:
-                        print(f"Periodo {fmt(a)} - {fmt(b)} (ogni {n} settimana/e)")
-                        aggiungi_regole(regole,tipo,wds,n,a,b)
-        else:
-            settimane = intero("Frequenza in settimane (1=settimanale, 2=quindicinale)", default=frequenza)
-            aggiungi_regole(regole,tipo,wds,settimane,inizio,fine)
+        scelta = scelta_frequenza(tipo, wds, anno)
+        regole.extend(regole_tipo(tipo, wds, anno, scelta))
     config = dict(inizio=inizio.isoformat(), fine=fine.isoformat(), regole=regole, spostamenti=[])
-    if si_no("Aggiungere giorni rossi locali o altre festività?", False):
-        extra = []
-        while True:
-            s = input("Data aggiuntiva GG/MM/AAAA (Invio per terminare): ").strip()
-            if not s:
-                break
-            try:
-                extra.append(data_italiana(s).isoformat())
-            except ValueError:
-                print("Data non valida.")
-        config["giorni_rossi_extra"] = extra
     while not spostamento_guidato(config):
         print("Completiamo i recuperi mancanti (Ctrl+C per annullare).")
     return config
+
+
+def limita_anno(config):
+    """I vecchi JSON possono includere gennaio dell'anno seguente: non esportarlo."""
+    anno = giorno(config["inizio"]).year
+    limite = date(anno,12,31)
+    if giorno(config["fine"]) > limite:
+        print(f"Gennaio dell'anno successivo escluso: esportazione limitata al {fmt(limite)}.")
+        return {**config, "fine": limite.isoformat()}
+    return config
+
 
 def genera(config):
     inizio, fine = giorno(config["inizio"]), giorno(config["fine"])
@@ -352,6 +381,7 @@ def main():
     args = parser.parse_args()
     try:
         config = json.loads(args.config.read_text(encoding="utf-8")) if args.config else configura()
+        config = limita_anno(config)
         eventi = genera(config)
         base = args.output or Path(f"Raccolta_{config['inizio'][:4]}_Zero_Branco")
         paths = scrivi(eventi, base)
