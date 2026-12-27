@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Genera CSV Google Calendar e ICS, senza librerie esterne.
-Versione 3.0 – calendario per un solo anno e menu essenziale.
+Versione 3.1 – calendario annuale, menu a colori e cornici.
 Esegui: python genera_raccolta.py
 Oppure: python genera_raccolta.py --config raccolta_2027_config.json
 """
 import argparse
 import csv
 import json
+import os
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
@@ -14,6 +16,69 @@ from uuid import NAMESPACE_URL, uuid5
 GIORNI = ("lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica")
 TIPI = ("Secco non riciclabile", "Carta", "Umido", "Vetro plastica lattine", "Vegetale")
 LUOGO = "Zero Branco"
+
+# Presentazione del terminale: le etichette e le cornici restano leggibili
+# anche senza colori (output reindirizzato o console non compatibile).
+STILI = {
+    "titolo": "1;96", "domanda": "1;96", "opzioni": "1;93",
+    "risposta": "1;92", "avviso": "1;91", "info": "94",
+}
+COLORI = False
+
+
+def terminale_colori():
+    if "NO_COLOR" in os.environ or not sys.stdout.isatty() or os.environ.get("TERM") == "dumb":
+        return False
+    if os.name != "nt":
+        return True
+    # Abilita Virtual Terminal Processing anche in Windows/PowerShell.
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.GetStdHandle.argtypes = [wintypes.DWORD]
+        kernel.GetStdHandle.restype = wintypes.HANDLE
+        kernel.GetConsoleMode.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel.SetConsoleMode.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        handle = kernel.GetStdHandle(-11 & 0xFFFFFFFF)
+        mode = wintypes.DWORD()
+        return bool(kernel.GetConsoleMode(handle, ctypes.byref(mode))
+                    and kernel.SetConsoleMode(handle, mode.value | 0x0004))
+    except (AttributeError, OSError):
+        return False
+
+
+def colore(testo, stile):
+    return f"\033[{STILI[stile]}m{testo}\033[0m" if COLORI else testo
+
+
+def cornice(testo, stile="titolo"):
+    bordo = "+" + "-" * (len(testo) + 2) + "+"
+    print()
+    print(colore(f"{bordo}\n| {testo} |\n{bordo}", stile))
+
+
+def domanda(testo):
+    return input(colore(f"[DOMANDA] {testo}", "domanda") + ": ")
+
+
+def opzioni(righe):
+    print(colore("  [OPZIONI]", "opzioni"))
+    for riga in righe:
+        print(colore(f"  | {riga}", "opzioni"))
+
+
+def risposta(testo):
+    print(colore(f"  [RISPOSTA] {testo}", "risposta"))
+
+
+def avviso(testo):
+    print(colore(f"  [ATTENZIONE] {testo}", "avviso"))
+
+
+def informazione(testo):
+    print(colore(f"  [INFO] {testo}", "info"))
+
 
 def giorno(s):
     """Le configurazioni salvate rimangono in formato ISO."""
@@ -33,37 +98,42 @@ def leggi_data(testo, default=None):
         prompt = f"{testo} (GG/MM/AAAA)"
         if default is not None:
             prompt += f" [{fmt(default)}]"
-        valore = input(prompt + ": ").strip()
-        if not valore and default is not None:
-            return default
+        valore = domanda(prompt).strip()
         try:
-            return data_italiana(valore)
+            d = default if not valore and default is not None else data_italiana(valore)
+            risposta(fmt(d))
+            return d
         except ValueError:
-            print("Data non valida. Usa il formato GG/MM/AAAA.")
+            avviso("Data non valida. Usa il formato GG/MM/AAAA.")
 
 
-def intero(testo, minimo=1, massimo=None, default=None):
+def intero(testo, minimo=1, massimo=None, default=None, etichette=None):
     while True:
-        valore = input(testo + (f" [{default}]" if default is not None else "") + ": ").strip()
+        valore = domanda(testo + (f" [{default}]" if default is not None else "")).strip()
         try:
             n = int(valore) if valore else default
             if n is not None and n >= minimo and (massimo is None or n <= massimo):
+                risposta(etichette[n] if etichette else str(n))
                 return n
         except ValueError:
             pass
-        print("Numero non valido. Riprova.")
+        avviso("Numero non valido. Riprova.")
 
 
 def si_no(testo, default=True):
     while True:
-        risposta = input(f"{testo} [{'S/n' if default else 's/N'}]: ").strip().lower()
-        if not risposta:
-            return default
-        if risposta in ("s", "si", "sì"):
-            return True
-        if risposta in ("n", "no"):
-            return False
-        print("Inserisci S oppure N.")
+        valore = domanda(f"{testo} [{'S/n' if default else 's/N'}]").strip().lower()
+        if not valore:
+            scelta = default
+        elif valore in ("s", "si", "sì"):
+            scelta = True
+        elif valore in ("n", "no"):
+            scelta = False
+        else:
+            avviso("Inserisci S oppure N.")
+            continue
+        risposta("Sì" if scelta else "No")
+        return scelta
 
 
 def pasqua(anno):
@@ -124,17 +194,20 @@ def riepilogo_anno(anno):
 def giorni_scelti(default):
     suggeriti = ", ".join(GIORNI[d] for d in default)
     while True:
-        s = input(f"Giorno/i [{suggeriti}]: ").strip().lower()
+        s = domanda(f"Giorno/i [{suggeriti}]").strip().lower()
         if not s:
+            risposta(suggeriti)
             return default
         try:
             valori = tuple(int(v.strip()) - 1 if v.strip().isdigit()
                            else GIORNI.index(v.strip()) for v in s.split(","))
             if valori and len(set(valori)) == len(valori) and all(0 <= v < 7 for v in valori):
-                return tuple(sorted(valori))
+                valori = tuple(sorted(valori))
+                risposta(", ".join(GIORNI[d] for d in valori))
+                return valori
         except ValueError:
             pass
-        print("Inserisci uno o più giorni (nomi o numeri da 1 a 7), separati da virgola.")
+        avviso("Inserisci uno o più giorni (nomi o numeri da 1 a 7), separati da virgola.")
 
 
 def prima_date(inizio, wds, fase=0):
@@ -168,16 +241,17 @@ def regole_tipo(tipo, wds, anno, scelta):
 def scelta_frequenza(tipo, wds, anno):
     inizio = date(anno, 1, 1)
     prima, seconda = testo_date(inizio, wds, 0), testo_date(inizio, wds, 1)
-    print(f"  1. Settimanale (da {prima})")
-    print(f"  2. Ogni 2 settimane (da {prima})")
-    print(f"  3. Ogni 2 settimane (da {seconda})")
+    etichette = {
+        1: f"Settimanale (da {prima})",
+        2: f"Ogni 2 settimane (da {prima})",
+        3: f"Ogni 2 settimane (da {seconda})",
+    }
     if tipo == "Vegetale":
-        print(f"  4. Stagionale: ogni 2 settimane da {prima} fino a marzo, poi settimanale")
-        print(f"  5. Stagionale: ogni 2 settimane da {seconda} fino a marzo, poi settimanale")
-    # Per le frequenze quindicinali non si può dedurre la fase dal solo anno:
-    # la scelta della prima o seconda partenza avviene nello stesso menu.
+        etichette[4] = f"Stagionale: ogni 2 settimane da {prima} fino a marzo, poi settimanale"
+        etichette[5] = f"Stagionale: ogni 2 settimane da {seconda} fino a marzo, poi settimanale"
+    opzioni(f"{n}. {testo}" for n, testo in etichette.items())
     default = 1 if tipo in ("Umido", "Vetro plastica lattine") else None
-    return intero("Frequenza", 1, 5 if tipo == "Vegetale" else 3, default)
+    return intero("Frequenza", 1, len(etichette), default, etichette)
 
 
 def conflitti(config):
@@ -190,19 +264,19 @@ def conflitti(config):
 
 
 def spostamento_guidato(config):
+    cornice("RECUPERI FESTIVI")
     pendenti = conflitti(config)
     if pendenti:
-        print("\nRaccolte ordinarie su giorni rossi:")
+        avviso("Raccolte ordinarie su giorni rossi:")
         for d, tipo, nome in pendenti:
-            print(f"  {fmt(d)} – {tipo} ({nome})")
+            print(colore(f"  | {fmt(d)} – {tipo} ({nome})", "avviso"))
     else:
-        print("\nNessuna raccolta ordinaria su giorni rossi.")
-    print("\nIndica i recuperi come nel calendario ufficiale. Premi Invio per terminare.")
-    print("Puoi selezionare più tipi con virgole se recuperati nello stesso giorno.")
-    for i, tipo in enumerate(TIPI, 1):
-        print(f"  {i}. {tipo}")
+        informazione("Nessuna raccolta ordinaria su giorni rossi.")
+    informazione("Indica i recuperi come nel calendario ufficiale. Premi Invio per terminare.")
+    informazione("Puoi selezionare più tipi con virgole se recuperati nello stesso giorno.")
+    opzioni(f"{i}. {tipo}" for i, tipo in enumerate(TIPI, 1))
     while True:
-        valore = input("Data speciale e tipo/i (es. 02/01 3,4; Invio per terminare): ").strip()
+        valore = domanda("Data speciale e tipo/i (es. 02/01 3,4; Invio per terminare)").strip()
         if not valore:
             break
         try:
@@ -216,8 +290,9 @@ def spostamento_guidato(config):
             if not numeri or not all(1 <= i <= len(TIPI) for i in numeri) or len(set(numeri)) != len(numeri):
                 raise ValueError()
         except ValueError:
-            print("Inserisci una data dell'anno e uno o più tipi validi (es. 02/01 3,4).")
+            avviso("Inserisci una data dell'anno e uno o più tipi validi (es. 02/01 3,4).")
             continue
+        risposta(f"{fmt(nuova)} | " + ", ".join(TIPI[n-1] for n in numeri))
         for n in numeri:
             tipo = TIPI[n-1]
             candidati = sorted(
@@ -225,7 +300,7 @@ def spostamento_guidato(config):
                  if t == tipo and d != nuova and abs((d-nuova).days) <= 7],
                 key=lambda x: (abs((x[0]-nuova).days), x[0]))
             if not candidati:
-                print(f"Nessun giorno rosso vicino per {tipo}. Puoi indicare una data ordinaria manualmente.")
+                avviso(f"Nessun giorno rosso vicino per {tipo}. Puoi indicare una data ordinaria manualmente.")
             elif len(candidati) == 1:
                 d, nome = candidati[0]
                 if si_no(f"{tipo}: sostituire {fmt(d)} ({nome}) con {fmt(nuova)}?"):
@@ -233,9 +308,8 @@ def spostamento_guidato(config):
                 else:
                     origine = None
             else:
-                print(f"Più festività possibili per {tipo}:")
-                for i, (d, nome) in enumerate(candidati, 1):
-                    print(f"  {i}. {fmt(d)} ({nome})")
+                informazione(f"Più festività possibili per {tipo}:")
+                opzioni(f"{i}. {fmt(d)} ({nome})" for i, (d, nome) in enumerate(candidati, 1))
                 scelta = intero("Scegli la data da sostituire (0 = manuale)", 0, len(candidati))
                 origine = candidati[scelta-1][0] if scelta else None
             if not candidati:
@@ -248,41 +322,43 @@ def spostamento_guidato(config):
             try:
                 genera({**config, "spostamenti": [*config["spostamenti"], proposta]})
             except ValueError as exc:
-                print(f"Spostamento non applicato: {exc}")
+                avviso(f"Spostamento non applicato: {exc}")
                 continue
             config["spostamenti"].append(proposta)
-            print(f"OK: {tipo}, {fmt(origine)} → {fmt(nuova)}")
+            risposta(f"OK: {tipo}, {fmt(origine)} → {fmt(nuova)}")
     irrisolti = conflitti(config)
     if irrisolti:
-        print("\nATTENZIONE: queste raccolte cadono ancora in giorni rossi:")
+        avviso("Queste raccolte cadono ancora in giorni rossi:")
         for d,tipo,nome in irrisolti:
-            print(f"  {fmt(d)} – {tipo} ({nome})")
+            print(colore(f"  | {fmt(d)} – {tipo} ({nome})", "avviso"))
         if not si_no("Mantenerle nelle date ordinarie, come confermato dal calendario ufficiale?", False):
             return False
     return True
 
 
 def configura():
-    print("\n=== Generatore calendario raccolta rifiuti 3.0 ===")
+    cornice("CALENDARIO RACCOLTA RIFIUTI 3.1")
+    informazione("Domande: ciano | Opzioni: giallo | Risposte: verde | Avvisi: rosso")
     anno = intero("Anno del calendario", 2026, 9998)
     info = riepilogo_anno(anno)
     inizio, fine = info["inizio"], info["fine"]
-    print(f"\nIl calendario sarà calcolato SOLO per l'anno {anno} ({fmt(inizio)} - {fmt(fine)}).")
-    print("Gennaio dell'anno successivo è escluso per evitare doppioni.")
-    print(f"{info['giorni']} giorni | {info['sabati']} sabati | {info['domeniche']} domeniche | "
+    cornice(f"ANNO {anno} | {fmt(inizio)} - {fmt(fine)}")
+    informazione(f"Il calendario sarà calcolato SOLO per l'anno {anno}.")
+    informazione("Gennaio dell'anno successivo è escluso per evitare doppioni.")
+    informazione(f"{info['giorni']} giorni | {info['sabati']} sabati | {info['domeniche']} domeniche | "
           f"{info['festivita']} festività nazionali | {info['rossi']} giorni rossi (senza duplicati).")
-    print("\nGiorni: " + " | ".join(f"{i+1} {g}" for i,g in enumerate(GIORNI)))
-    print("Per più giorni, separali con virgola (es. 2,5). Invio accetta i giorni proposti.")
+    opzioni(["Giorni: " + " | ".join(f"{i+1} {g}" for i,g in enumerate(GIORNI))])
+    informazione("Per più giorni, separali con virgola (es. 2,5). Invio accetta i giorni proposti.")
     regole = []
     defaults = ((2,), (2,), (1,4), (4,), (1,))
-    for tipo, giorni_default in zip(TIPI, defaults):
-        print(f"\n--- {tipo.upper()} ---")
+    for i, (tipo, giorni_default) in enumerate(zip(TIPI, defaults), 1):
+        cornice(f"{i}/{len(TIPI)} | {tipo.upper()}")
         wds = giorni_scelti(giorni_default)
         scelta = scelta_frequenza(tipo, wds, anno)
         regole.extend(regole_tipo(tipo, wds, anno, scelta))
     config = dict(inizio=inizio.isoformat(), fine=fine.isoformat(), regole=regole, spostamenti=[])
     while not spostamento_guidato(config):
-        print("Completiamo i recuperi mancanti (Ctrl+C per annullare).")
+        avviso("Completiamo i recuperi mancanti (Ctrl+C per annullare).")
     return config
 
 
@@ -291,7 +367,7 @@ def limita_anno(config):
     anno = giorno(config["inizio"]).year
     limite = date(anno,12,31)
     if giorno(config["fine"]) > limite:
-        print(f"Gennaio dell'anno successivo escluso: esportazione limitata al {fmt(limite)}.")
+        informazione(f"Gennaio dell'anno successivo escluso: esportazione limitata al {fmt(limite)}.")
         return {**config, "fine": limite.isoformat()}
     return config
 
@@ -375,10 +451,13 @@ def scrivi(eventi, base):
     return csv_path, ics_path
 
 def main():
+    global COLORI
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, help="Carica regole e spostamenti da un file JSON.")
     parser.add_argument("--output", type=Path, help="Nome base dei file CSV/ICS (senza estensione).")
+    parser.add_argument("--no-color", action="store_true", help="Disattiva i colori (mantiene cornici ed etichette).")
     args = parser.parse_args()
+    COLORI = not args.no_color and terminale_colori()
     try:
         config = json.loads(args.config.read_text(encoding="utf-8")) if args.config else configura()
         config = limita_anno(config)
@@ -388,10 +467,12 @@ def main():
         if not args.config:
             config_path = base.with_name(base.name + "_config").with_suffix(".json")
             config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
-            print("Configurazione riutilizzabile:", config_path)
-        print(f"Creati {len(eventi)} eventi:", *paths, sep="\n")
-        print("CSV: promemoria non supportati; impostare sul calendario Google una notifica per eventi tutto il giorno, 1 giorno prima alle 18:00.")
-        print("ICS: promemoria incluso; verificare che Google Calendar lo mantenga dopo l'importazione.")
+            risposta(f"Configurazione riutilizzabile: {config_path}")
+        cornice(f"COMPLETATO | {len(eventi)} EVENTI", "risposta")
+        for path in paths:
+            risposta(f"File creato: {path}")
+        informazione("CSV: promemoria non supportati; impostare sul calendario Google una notifica per eventi tutto il giorno, 1 giorno prima alle 18:00.")
+        informazione("ICS: promemoria incluso; verificare che Google Calendar lo mantenga dopo l'importazione.")
     except (ValueError, KeyError, TypeError, OSError) as exc:
         parser.exit(1, f"Errore: {exc}\n")
 

@@ -1,4 +1,6 @@
 import csv
+import io
+from contextlib import redirect_stdout
 import json
 import tempfile
 import unittest
@@ -79,6 +81,27 @@ class CalendarioTest(unittest.TestCase):
         self.assertEqual(regole[0]["intervallo_settimane"],2)
         regole=app.regole_tipo("Vegetale",(1,),2027,5)
         self.assertEqual([r["prima_data"] for r in regole],["2027-01-12","2027-04-06"])
+
+    def test_stile_cornici_e_colori(self):
+        for attivi in (False, True):
+            stream = io.StringIO()
+            with patch.object(app, "COLORI", attivi), redirect_stdout(stream):
+                app.cornice("CARTA")
+                app.opzioni(["1. Settimanale", "2. Quindicinale"])
+                with patch("builtins.input", return_value="2") as inp:
+                    self.assertEqual(app.intero("Frequenza",1,2), 2)
+                    prompt=inp.call_args.args[0]
+                app.avviso("Data non valida")
+            output=stream.getvalue()
+            for testo in ("| CARTA |","[OPZIONI]","[RISPOSTA] 2","[ATTENZIONE]"):
+                self.assertIn(testo,output)
+            self.assertIn("[DOMANDA]",prompt)
+            self.assertEqual("\x1b[" in output,attivi)
+            self.assertEqual("\x1b[" in prompt,attivi)
+
+    def test_no_color_rispettato(self):
+        with patch.dict("os.environ",{"NO_COLOR":"1"}):
+            self.assertFalse(app.terminale_colori())
 
     def test_rosso_non_risolto_richiede_conferma(self):
         cfg = {**self.config,"spostamenti":[]}

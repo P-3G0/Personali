@@ -1,6 +1,6 @@
 # Calendario raccolta rifiuti – Zero Branco
 
-**Versione 3.0 – 27 dicembre 2026**
+**Versione 3.1 – 27 dicembre 2026**
 
 Strumento per creare eventi di raccolta rifiuti da importare in Google Calendar, a partire dalle frequenze ordinarie e dalle eccezioni comunicate dal gestore. Il calendario 2027 è stato ricavato dall'EcoCalendario 2027 di Contarina S.p.A. per il Comune di Zero Branco.
 
@@ -47,7 +47,23 @@ Avviare la modalità guidata:
 python genera_raccolta.py
 ```
 
-### Flusso essenziale (versione 3.0)
+### Presentazione del terminale
+
+La versione 3.1 conserva il flusso della 3.0 e distingue graficamente:
+
+- **Ciano** — domande e intestazioni in cornice.
+- **Giallo** — opzioni selezionabili.
+- **Verde** — risposte valide, conferme e file generati.
+- **Rosso** — errori, avvisi e raccolte su giorni rossi.
+- **Blu** — informazioni e suggerimenti.
+
+Le etichette `[DOMANDA]`, `[OPZIONI]`, `[RISPOSTA]`, `[ATTENZIONE]` e le cornici rimangono leggibili anche se la console non supporta i colori ANSI. In Windows lo script prova ad abilitare i colori nativi del terminale. Per disattivarli manualmente:
+
+```powershell
+python genera_raccolta.py --no-color
+```
+
+### Flusso essenziale (versione 3.1)
 
 **1. Anno:** inserire solo l'anno da generare. Lo script calcola dal 1° gennaio al 31 dicembre, compresi gli anni bisestili, e informa che gennaio dell'anno seguente è escluso per evitare doppioni. Calcola anche sabati, domeniche, festività nazionali e totale dei giorni rossi senza contarli due volte.
 
@@ -187,4 +203,4 @@ Da PowerShell, nella cartella del progetto:
 python -m unittest -v
 ```
 
-I test verificano i 255 eventi del 2027, il calendario bisestile, il filtro dei vecchi JSON, la fase delle frequenze quindicinali, le festività, gli spostamenti automatici, il flusso guidato e la conferma obbligatoria per eventuali giorni rossi non risolti.
+I test verificano i 255 eventi del 2027, il calendario bisestile, il filtro dei vecchi JSON, la fase delle frequenze quindicinali, le festività, gli spostamenti automatici, il flusso guidato e la conferma obbligatoria per eventuali giorni rossi non risolti, le cornici e la modalità senza colori.
