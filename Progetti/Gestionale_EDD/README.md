@@ -47,3 +47,14 @@ Excel, VBA, UserForm, SQL, database relazionale, ADODB, dizionari in memoria, ar
 Il materiale pubblico è una **ricostruzione dimostrativa creata per il portfolio nel dicembre 2026**, non una distribuzione dell'applicativo aziendale originale. Nessun record reale, codice sorgente aziendale, credenziale, endpoint o configurazione di produzione è stato trasferito nel file.
 
 La demo non contiene macro originali e non effettua connessioni, sincronizzazioni o scritture su database; illustra in locale la logica di riconciliazione. Le funzionalità dell'applicativo originale sono descritte a livello generale, sulla base del manuale e dell'analisi statica svolta sul file. L'efficacia operativa e i risparmi quantitativi non sono presentati come verificati.
+
+## Documentazione e demo interattiva
+
+| Materiale | Contenuto |
+|---|---|
+| [Manuale utente](docs/MANUALE_UTENTE.md) | Flusso originale generalizzato, inclusi PULL/PUSH e valutazione delle codifiche da PM o laboratorio. |
+| [Scheda tecnica](docs/SCHEDA_TECNICA.md) | Architettura, controlli, modello funzionale e limiti. |
+| [Demo interattiva HTML](demo/index.html) | Scaricare il file e aprirlo nel browser: simulazione autonoma del ciclo di valutazione e storico. |
+
+La demo HTML è una nuova ricostruzione dimostrativa, separata dalla demo Excel già disponibile. Tutte le operazioni avvengono in memoria: non accede a Google Drive, posta, database o sistemi reali. Consente di simulare invio di codifiche da valutare, risposta del PM/laboratorio, ricezione, validazione e caricamento con storico. Non è il gestionale originale.
+
