@@ -51,3 +51,10 @@ La nuova demo è un singolo file HTML/CSS/JavaScript contenente solo dati invent
 La demo è didattica e non valida procedure analitiche o risultati reali. L’originale Excel/VBA è stato esaminato staticamente; non sono state eseguite macro, bilance, stampe o integrazioni.
 
 I casi della demo sono verificabili separatamente dalle funzionalità dell’originale; non certificano la sua qualità o le prestazioni. Nessun dato di produzione, credenziale, endpoint o sorgente aziendale viene pubblicato.
+
+## Fonti della ricostruzione
+
+- Workbook Excel/VBA rev. 5: analisi statica dei 18 moduli estratti, delle UserForm e dei registri.
+- Chiarimento dell’autore: routine di generazione di valori simulati destinate esclusivamente ai test.
+
+Non è stato individuato un manuale utente originale separato tra i materiali forniti. Il manuale del portfolio è stato redatto ricostruendo il flusso dai sorgenti; non costituisce un collaudo del software.

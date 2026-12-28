@@ -51,3 +51,11 @@ La nuova demo è un singolo file HTML/CSS/JavaScript contenente solo dati invent
 L’originale Access dipende da configurazioni, anagrafiche e integrazioni aziendali. Gli export VBA e il manuale hanno consentito una ricostruzione statica; l’ACCDB non è stato eseguito. Nessun ACCDB, schema fisico o codice originale viene distribuito qui.
 
 I casi della demo sono verificabili separatamente dalle funzionalità dell’originale; non certificano la sua qualità o le prestazioni. Nessun dato di produzione, credenziale, endpoint o sorgente aziendale viene pubblicato.
+
+## Fonti della ricostruzione
+
+- Manuale tecnico-operativo originale (DOCX), dedicato alle maschere, sottomaschere, controlli e codice del sistema di gestione reagenti.
+- Tredici esportazioni testuali delle maschere Access/VBA e documentazione dello schema relazionale; analisi statica.
+- Chiarimenti dell’autore sull’aggiornamento delle anagrafiche dal LIMS.
+
+Il progetto pubblico generalizza queste fonti; il manuale completo originale e i sorgenti aziendali non sono distribuiti. Il VBA incorporato nel file ACCDB non è stato eseguito né estratto direttamente.

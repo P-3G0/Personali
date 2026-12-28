@@ -1,8 +1,8 @@
 # Gestionale EDD — Manuale utente
 **Controllo delle codifiche, riconciliazione delle anomalie e rigenerazione dei tracciati**  
-Edizione portfolio 1.2 · 28 dicembre 2026 · Progetto originale: Christian Pegoraro
+Edizione portfolio 1.3 · 28 dicembre 2026 · Progetto originale: Christian Pegoraro
 
-> **Ambito:** guida al flusso originale, ricostruita dal workbook VBA rev. 2 fornito, dal manuale operativo e dalla guida di configurazione. Identificativi, enti e dati sono generalizzati. La demo pubblica Excel a formule, già esistente, non riproduce le integrazioni di produzione e ha una guida separata.
+> **Ambito:** guida al flusso originale, ricostruita dal workbook VBA rev. 2 fornito, dal manuale operativo e dalla guida di configurazione. Identificativi, enti e dati sono generalizzati. La demo pubblica HTML riproduce una parte del flusso con dati sintetici e non effettua integrazioni di produzione.
 
 ## 1. Scopo e concetti
 

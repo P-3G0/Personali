@@ -29,18 +29,19 @@ Excel, VBA, UserForm, SQL, database relazionale, ADODB, dizionari in memoria, ar
 
 ## Materiale di portfolio
 
-| File | Contenuto |
+| Materiale | Contenuto |
 |---|---|
-| [Gestionale_codifiche_demo.xlsx](Gestionale_codifiche_demo.xlsx) | Dimostrazione Excel locale con dati sintetici e formule ricalcolabili. |
-| [MANUALE_DEMO.md](MANUALE_DEMO.md) | Guida alla demo, schema funzionale originale generalizzato e casi di test. |
+| [Manuale utente](docs/MANUALE_UTENTE.md) | Flusso originale generalizzato, inclusi PULL/PUSH e valutazione delle codifiche da PM o laboratorio. |
+| [Scheda tecnica](docs/SCHEDA_TECNICA.md) | Architettura, controlli, modello funzionale, fonti e limiti. |
+| [Demo interattiva HTML](demo/index.html) | Simulazione autonoma del ciclo di valutazione e dello storico. |
 
 ### Come provare la demo
 
-1. Scaricare e aprire il file Excel.
-2. Consultare il foglio **Dashboard** con i conteggi delle segnalazioni per esito.
-3. Modificare i codici nei campi gialli del foglio **Segnalazioni**, oppure le associazioni nel foglio **Mappature**.
-4. Verificare che gli esiti e la dashboard si aggiornino.
-5. Usare le colonne dedicate all'operatore per simulare la decisione e il tracciamento di un intervento.
+1. Scaricare `demo/index.html` da GitHub (Download raw file) e aprirlo nel browser.
+2. Avviare SINCRONIZZA per simulare PULL e PUSH.
+3. Registrare la valutazione di una codifica nel ruolo PM/laboratorio.
+4. Sincronizzare per ricevere le risposte; validare le codifiche ricevute.
+5. Premere UPLOAD DB + Richieste e consultare il database simulato e lo storico.
 
 ## Limiti e riservatezza
 
@@ -48,13 +49,4 @@ Il materiale pubblico è una **ricostruzione dimostrativa creata per il portfoli
 
 La demo non contiene macro originali e non effettua connessioni, sincronizzazioni o scritture su database; illustra in locale la logica di riconciliazione. Le funzionalità dell'applicativo originale sono descritte a livello generale, sulla base del manuale e dell'analisi statica svolta sul file. L'efficacia operativa e i risparmi quantitativi non sono presentati come verificati.
 
-## Documentazione e demo interattiva
-
-| Materiale | Contenuto |
-|---|---|
-| [Manuale utente](docs/MANUALE_UTENTE.md) | Flusso originale generalizzato, inclusi PULL/PUSH e valutazione delle codifiche da PM o laboratorio. |
-| [Scheda tecnica](docs/SCHEDA_TECNICA.md) | Architettura, controlli, modello funzionale e limiti. |
-| [Demo interattiva HTML](demo/index.html) | Scaricare il file e aprirlo nel browser: simulazione autonoma del ciclo di valutazione e storico. |
-
-La demo HTML è una nuova ricostruzione dimostrativa, separata dalla demo Excel già disponibile. Tutte le operazioni avvengono in memoria: non accede a Google Drive, posta, database o sistemi reali. Consente di simulare invio di codifiche da valutare, risposta del PM/laboratorio, ricezione, validazione e caricamento con storico. Non è il gestionale originale.
-
+La demo HTML è una ricostruzione dimostrativa: tutte le operazioni avvengono in memoria e non comportano accessi a Google Drive, posta, database o altri sistemi reali.

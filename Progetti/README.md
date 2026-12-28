@@ -9,7 +9,7 @@ Progetti sviluppati in ambito laboratorio e IT per automatizzare processi, facil
 | Progetto | Problema affrontato | Tecnologia originale | Demo |
 |---|---|---|---|
 | [ReaGest](ReaGest/README.md) | Inventario, lotti, scadenze, ricette e preparazioni | Access · VBA · SQL · LIMS | [HTML](ReaGest/demo/index.html) |
-| [Gestionale EDD](Gestionale_EDD/README.md) | Controllo delle codifiche, validazione, integrazione e storico | Excel · VBA · SQL · cloud | [HTML](Gestionale_EDD/demo/index.html) · [Excel](Gestionale_EDD/Gestionale_codifiche_demo.xlsx) |
+| [Gestionale EDD](Gestionale_EDD/README.md) | Controllo delle codifiche, validazione, integrazione e storico | Excel · VBA · SQL · cloud | [HTML](Gestionale_EDD/demo/index.html) |
 | [Gestionale Polveri](Gestionale_Polveri/README.md) | Tracciabilità dei filtri, tare, pesate e archiviazione | Excel · VBA · barcode | [HTML](Gestionale_Polveri/demo/index.html) |
 | [Stampa Barcode](Stampa_Barcode/README.md) | Automazione della preparazione delle etichette | Excel · VBA · barcode | [HTML](Stampa_Barcode/demo/index.html) |
 

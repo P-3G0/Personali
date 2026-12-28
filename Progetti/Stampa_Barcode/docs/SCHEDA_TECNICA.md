@@ -50,3 +50,10 @@ La nuova demo è un singolo file HTML/CSS/JavaScript contenente solo dati invent
 Nessun workbook originale né configurazione stampanti viene distribuita. Anteprima grafica Code 39 non collaudata con scanner; nessuna stampa fisica o driver viene invocato.
 
 I casi della demo sono verificabili separatamente dalle funzionalità dell’originale; non certificano la sua qualità o le prestazioni. Nessun dato di produzione, credenziale, endpoint o sorgente aziendale viene pubblicato.
+
+## Fonti della ricostruzione
+
+- Workbook Excel/VBA rev. 5: analisi statica degli otto moduli estratti, comprese le UserForm e le routine di composizione delle etichette.
+- Chiarimento dell’autore sul comportamento di Annulla e verifica statica della correzione in una copia privata.
+
+Non è stato individuato un manuale utente originale separato tra i materiali forniti. Il manuale del portfolio è stato redatto ricostruendo il flusso dal VBA; non è il software originale né un collaudo in Excel.

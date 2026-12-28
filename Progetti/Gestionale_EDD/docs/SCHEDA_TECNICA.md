@@ -38,7 +38,7 @@ Controlli preliminari, ricerca candidati, duplicati, eccezioni, conferme di scri
 
 ## Demo autonoma
 
-La demo HTML simula SINCRONIZZA (prima PULL, poi PUSH), risposta del valutatore, controllo e upload con storico. La demo Excel esistente contiene formule e dati sintetici per la riconciliazione.
+La demo HTML simula SINCRONIZZA (prima PULL, poi PUSH), risposta del valutatore, controllo e upload con storico.
 
 La nuova demo è un singolo file HTML/CSS/JavaScript contenente solo dati inventati e logica dimostrativa, senza persistenza: i dati esistono solo in memoria. Non richiede installazione o dipendenze esterne. I campi di testo sono resi in modo sicuro e le transizioni di stato sono controllate; non è un'applicazione di produzione.
 
@@ -50,6 +50,14 @@ La nuova demo è un singolo file HTML/CSS/JavaScript contenente solo dati invent
 
 ## Copertura e limiti
 
-Originale Excel/VBA analizzato staticamente, senza connessioni esterne, test di produzione o accessi al database. La demo non contiene credenziali, query aziendali o dati del committente. L’archivio Excel già pubblicato resta separato.
+Originale Excel/VBA analizzato staticamente, senza connessioni esterne, test di produzione o accessi al database. La demo non contiene credenziali, query aziendali o dati del committente.
 
 I casi della demo sono verificabili separatamente dalle funzionalità dell’originale; non certificano la sua qualità o le prestazioni. Nessun dato di produzione, credenziale, endpoint o sorgente aziendale viene pubblicato.
+
+## Fonti della ricostruzione
+
+- Manuale utente originale (DOCX e PDF): struttura delle schede, flusso giornaliero e procedure operative.
+- Guida di setup originale (PDF): configurazione multiutente, struttura delle integrazioni, generalizzata per il portfolio.
+- Workbook originale Excel/VBA rev. 2: verifica statica dei moduli, eventi e controlli; chiarimenti dell’autore su SINCRONIZZA e storicizzazione.
+
+I manuali originali non vengono distribuiti; sono stati utilizzati come fonti insieme al codice. La demo HTML è una ricostruzione didattica separata.
